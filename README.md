@@ -2,6 +2,26 @@
 
 Bu rehberin hedefi, Windows açıldığında GoodbyeDPI'yi elle çalıştırmadan Discord ses kanalına bağlanmak ve League of Legends oynarken aralıklı VAN 293 hatasını incelemektir. Rehber, Intel/AMD işlemcili 64 bit Windows içindir. Referans profilin sonucu internet sağlayıcısına ve ağ koşullarına göre değişebilir.
 
+## Temiz kurulum ne zaman gerekir?
+
+Servis `AUTO_START` ve `RUNNING` durumundaysa, Windows yeniden başladıktan sonra da çalışıyorsa ve tek GoodbyeDPI örneği varsa [6. adımdan devam et](#6-yeniden-başlat-ve-discord-sesini-doğrula). Yalnızca servis yolu geçersizse [4. adımdaki onarımı](#4-servisi-kur-veya-mevcut-yolu-onar) kullan. VAN 293 tek başına temiz kurulum gerekçesi değildir.
+
+Birden fazla GoodbyeDPI kopyası açılışta devreye giriyorsa veya hangi paketin çalıştığı belirsizse temiz kurulum işe yarayabilir:
+
+1. Maç dışında yönetici PowerShell aç. Mevcut servis ve süreç yollarını kaydet:
+   ```powershell
+   sc.exe qc GoodbyeDPI
+   Get-CimInstance Win32_Process -Filter "Name='goodbyedpi.exe'" |
+       Select-Object ProcessId,ExecutablePath,CommandLine
+   Get-CimInstance Win32_StartupCommand |
+       Where-Object Command -match 'goodbyedpi' |
+       Select-Object Name,Command,Location
+   ```
+2. Görev Zamanlayıcı ve başlangıç klasörlerindeki eski GoodbyeDPI başlatıcılarını da kontrol et. Yalnızca eski kopyayı çalıştırdığı doğrulanan girdileri devre dışı bırak.
+3. GoodbyeDPI servisi varsa durdur. Ayrı çalışan GoodbyeDPI pencerelerini kapat. Servisin `STOPPED` olduğunu ve `Get-Process -Name goodbyedpi -ErrorAction SilentlyContinue` komutunun çıktı vermediğini doğrula.
+4. Mevcut servisi tamamen değiştirmek istediğinden eminsen `sc.exe delete GoodbyeDPI` komutunu çalıştır. `sc.exe qc GoodbyeDPI` artık `1060` dönmeli. Servis silinmek üzere işaretlendiyse ve hâlâ görünüyorsa Windows'u yeniden başlatıp tekrar sorgula.
+5. Eski paket klasörlerini geri dönüş için sakla. WinDivert sürücülerini topluca silme, başka araçlar da kullanıyor olabilir. Ardından [2. adımdan](#2-resmî-paketi-indir-ve-yerel-klasöre-çıkar) başlayıp tek bir yerel kopya kur.
+
 ## 1. PowerShell'i aç ve mevcut kurulumu kontrol et
 
 Başlat menüsünde **Windows PowerShell** ara. Servis kurma, başlatma ve durdurma adımları için **Yönetici olarak çalıştır** seç ve Windows izin penceresini onayla. Komutları sırayla çalıştır. `sc.exe` sonundaki `.exe` kısmını koru.
@@ -139,4 +159,4 @@ Kapalı test için servis `STOPPED` olmalı ve süreç sorgusu boş dönmeli. Da
 
 Bu rehberin bağlantısını Codex'e verip şunu yapıştır:
 
-> Bu rehberi takip ederek önce GoodbyeDPI ve vgc servislerinin mevcut durumunu kendi terminal aracınla sorgula. Çalışan kurulumu yeniden kurma. Mevcut yolu ve başlangıç türünü kaydet, gerekiyorsa dosya yolunu doğrulayıp GoodbyeDPI servisini onar ve otomatik başlangıcı ayarla. Servisin RUNNING ve AUTO_START olduğunu komut çıktısıyla doğrula. Yönetici izni gerekirse hangi adımın takıldığını söyle. Maçta olup olmadığımı kontrol etmeden çalışan servisi durdurma. Windows'u yeniden başlatmadan önce haber ver. Discord sesini ve LoL maçını ben test edeceğim. VAN 293 çıkarsa hata saatiyle birlikte servis durumunu ve olay kayıtlarını kontrol et.
+> Bu rehberi takip ederek önce GoodbyeDPI ve vgc servislerinin mevcut durumunu kendi terminal aracınla sorgula. Çalışan kurulumu koru. Çakışan kopyalar varsa temiz kurulum bölümündeki kontrolleri yap ve servis silmeden önce benden onay al. Mevcut yolu ve başlangıç türünü kaydet, gerekiyorsa dosya yolunu doğrulayıp GoodbyeDPI servisini onar ve otomatik başlangıcı ayarla. Servisin RUNNING ve AUTO_START olduğunu komut çıktısıyla doğrula. Yönetici izni gerekirse hangi adımın takıldığını söyle. Maçta olup olmadığımı kontrol etmeden çalışan servisi durdurma. Windows'u yeniden başlatmadan önce haber ver. Discord sesini ve LoL maçını ben test edeceğim. VAN 293 çıkarsa hata saatiyle birlikte servis durumunu ve olay kayıtlarını kontrol et.
