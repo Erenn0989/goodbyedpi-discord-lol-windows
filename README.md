@@ -55,8 +55,16 @@ Maçta değilken elle açtığın GoodbyeDPI penceresini kapat. Servis zaten ça
 **İlk kurulum.** İlk sorguda `1060` aldıysan şu bloğu çalıştır:
 
 ```powershell
-$safePath = $binaryPath.Replace('"', '\"')
-sc.exe create GoodbyeDPI binPath= $safePath start= demand
+$result = Invoke-CimMethod -ClassName Win32_Service -MethodName Create -Arguments @{
+    Name = 'GoodbyeDPI'
+    DisplayName = 'GoodbyeDPI'
+    PathName = $binaryPath
+    ServiceType = [byte]16
+    ErrorControl = [byte]1
+    StartMode = 'Manual'
+    StartName = 'LocalSystem'
+}
+if ($result.ReturnValue -ne 0) { throw "Servis oluşturulamadı ($($result.ReturnValue))" }
 ```
 
 **Mevcut kurulumu onarma.** Servis kayıtlıysa ve yukarıdaki referans profili yerel dosya yoluyla uygulamak istiyorsan şu bloğu çalıştır:
